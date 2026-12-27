@@ -93,3 +93,9 @@ pip install git+https://github.com/YashkumarNavadiya/kdenlive-mcp.git
 
 ## License
 MIT — see [LICENSE](LICENSE).
+
+---
+
+*Independent community MCP server; not affiliated with KDE or Kdenlive.*
+
+<!-- mcp-name: io.github.YashkumarNavadiya/kdenlive-mcp -->
