@@ -27,11 +27,7 @@ Add directly to your MCP client config without cloning:
   "mcpServers": {
     "kdenlive": {
       "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/YashkumarNavadiya/kdenlive-mcp.git",
-        "kdenlive-mcp"
-      ]
+      "args": ["kdenlive-studio-mcp"]
     }
   }
 }
@@ -39,7 +35,7 @@ Add directly to your MCP client config without cloning:
 
 ### Option 2: Install with `pip`
 ```bash
-pip install git+https://github.com/YashkumarNavadiya/kdenlive-mcp.git
+pip install kdenlive-studio-mcp
 ```
 
 ## Client Configuration Locations

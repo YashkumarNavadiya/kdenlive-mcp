@@ -3,7 +3,7 @@ requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kdenlive-mcp"
+name = "kdenlive-studio-mcp"
 version = "0.1.0"
 description = "Token-efficient Model Context Protocol (MCP) server for Kdenlive & MLT video editing"
 readme = "README.md"
@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
+kdenlive-studio-mcp = "kdenlive_mcp.server:main"
 kdenlive-mcp = "kdenlive_mcp.server:main"
 
 [tool.setuptools.packages.find]
