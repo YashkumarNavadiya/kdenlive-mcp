@@ -34,6 +34,30 @@ class TestKdenliveMCP(unittest.TestCase):
             self.assertEqual(len(info["producers"]), 1)
             self.assertEqual(info["tracks"][0]["entry_count"], 1)
 
+    def test_prompts_resources_and_allowed_roots(self):
+        import os
+
+        pl = handle_rpc_request({"jsonrpc": "2.0", "id": 8, "method": "prompts/list"})
+        self.assertGreaterEqual(len(pl["result"]["prompts"]), 2)
+        pg = handle_rpc_request({"jsonrpc": "2.0", "id": 9, "method": "prompts/get", "params": {"name": "create_youtube_short", "arguments": {"project_path": "a.kdenlive", "clip_path": "b.mp4"}}})
+        self.assertIn("shorts_1080x1920", pg["result"]["messages"][0]["content"]["text"])
+
+        rl = handle_rpc_request({"jsonrpc": "2.0", "id": 10, "method": "resources/list"})
+        self.assertEqual(rl["result"]["resources"][0]["uri"], "kdenlive://profiles")
+        rr = handle_rpc_request({"jsonrpc": "2.0", "id": 11, "method": "resources/read", "params": {"uri": "kdenlive://profiles"}})
+        self.assertIn("1080p24", rr["result"]["contents"][0]["text"])
+
+        old = os.environ.get("KDENLIVE_MCP_ALLOWED_ROOTS")
+        try:
+            os.environ["KDENLIVE_MCP_ALLOWED_ROOTS"] = "/tmp/kdenlive_allowed_only"
+            blocked = handle_rpc_request({"jsonrpc": "2.0", "id": 12, "method": "tools/call", "params": {"name": "kdenlive_project", "arguments": {"action": "create", "params": {"out_path": "/etc/evil.kdenlive"}}}})
+            self.assertIn("error", blocked)
+        finally:
+            if old is None:
+                os.environ.pop("KDENLIVE_MCP_ALLOWED_ROOTS", None)
+            else:
+                os.environ["KDENLIVE_MCP_ALLOWED_ROOTS"] = old
+
 
 if __name__ == "__main__":
     unittest.main()

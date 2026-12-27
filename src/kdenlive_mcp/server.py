@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -9,6 +10,27 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Optional
+
+logger = logging.getLogger("kdenlive_mcp")
+
+
+def _resolve_bin(name: str) -> Optional[str]:
+    override = os.environ.get(f"KDENLIVE_MCP_{name.upper()}")
+    if override:
+        return override if Path(override).exists() or shutil.which(override) else None
+    return shutil.which(name)
+
+
+def _check_allowed_path(path: str) -> Path:
+    resolved = Path(path).expanduser().resolve()
+    roots_raw = os.environ.get("KDENLIVE_MCP_ALLOWED_ROOTS", "").strip()
+    if not roots_raw:
+        return resolved
+    roots = [Path(r).expanduser().resolve() for r in roots_raw.split(os.pathsep) if r.strip()]
+    for root in roots:
+        if resolved == root or root in resolved.parents:
+            return resolved
+    raise PermissionError(f"Path '{resolved}' is outside KDENLIVE_MCP_ALLOWED_ROOTS")
 
 
 PROFILES: dict[str, dict[str, Any]] = {
@@ -58,7 +80,7 @@ TOOLS: list[dict[str, Any]] = [
 
 
 def _load_xml(project_path: str) -> tuple[ET.ElementTree, ET.Element]:
-    p = Path(project_path)
+    p = _check_allowed_path(project_path)
     if not p.is_file():
         raise FileNotFoundError(f"Kdenlive project not found: {project_path}")
     raw = p.read_text(encoding="utf-8")
@@ -70,8 +92,9 @@ def _load_xml(project_path: str) -> tuple[ET.ElementTree, ET.Element]:
 
 
 def _save_xml(tree: ET.ElementTree, project_path: str) -> None:
+    p = _check_allowed_path(project_path)
     ET.indent(tree, space="  ")
-    tree.write(project_path, encoding="utf-8", xml_declaration=True)
+    tree.write(str(p), encoding="utf-8", xml_declaration=True)
 
 
 def _next_id(root: ET.Element, prefix: str, tag: str) -> str:
@@ -214,12 +237,12 @@ def render_mp4(project_path: str, out_mp4: str) -> dict[str, Any]:
     info = inspect_project(project_path)
     out = Path(out_mp4)
     out.parent.mkdir(parents=True, exist_ok=True)
-    melt = shutil.which("melt")
+    melt = _resolve_bin("melt")
     if melt:
         subprocess.run([melt, project_path, "-consumer", f"avformat:{out}", "vcodec=libopenh264", "acodec=aac"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
         return {"status": "rendered", "engine": "melt", "out_mp4": str(out)}
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = _resolve_bin("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("Neither melt nor ffmpeg found in PATH")
     prod_map = {p["id"]: p["resource"] for p in info["producers"] if p.get("id") and p.get("resource")}
@@ -354,25 +377,89 @@ def _dispatch_tool(tool_name: str, tool_args: dict[str, Any]) -> dict[str, Any]:
     raise ValueError(f"Unknown tool/action: {tool_name}/{act}")
 
 
+PROMPTS: list[dict[str, Any]] = [
+    {
+        "name": "create_youtube_short",
+        "description": "Scaffold a 1080x1920 vertical YouTube Short .kdenlive project with title, video clip, and MP4 render",
+        "arguments": [
+            {"name": "project_path", "description": "Output .kdenlive file path", "required": True},
+            {"name": "clip_path", "description": "Source video clip path", "required": True},
+        ],
+    },
+    {
+        "name": "assemble_highlight_reel",
+        "description": "Combine multiple clips with luma transitions and render a 1080p30 MP4",
+        "arguments": [{"name": "project_path", "description": "Output .kdenlive file path", "required": True}],
+    },
+]
+
+RESOURCES: list[dict[str, Any]] = [
+    {
+        "uri": "kdenlive://profiles",
+        "name": "Kdenlive Video Profiles",
+        "description": "Supported built-in video resolution and framerate profiles",
+        "mimeType": "application/json",
+    }
+]
+
+
 def handle_rpc_request(req: dict[str, Any]) -> Optional[dict[str, Any]]:
     method = req.get("method")
     params = req.get("params", {}) or {}
     if method == "initialize":
-        return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "kdenlive-mcp", "version": "0.1.0"}}}
+        return {
+            "jsonrpc": "2.0",
+            "id": req.get("id"),
+            "result": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
+                "serverInfo": {"name": "kdenlive-mcp", "version": "0.1.0"},
+            },
+        }
     if method == "notifications/initialized":
         return None
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"tools": TOOLS}}
+    if method == "prompts/list":
+        return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"prompts": PROMPTS}}
+    if method == "prompts/get":
+        pname = str(params.get("name") or "")
+        pargs = params.get("arguments") or {}
+        if pname == "create_youtube_short":
+            msg = (
+                f"Use kdenlive_batch to create a 'shorts_1080x1920' project at {pargs.get('project_path', 'short.kdenlive')}, "
+                f"add clip {pargs.get('clip_path', 'clip.mp4')}, insert it onto track_v1, and render_mp4."
+            )
+            return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"messages": [{"role": "user", "content": {"type": "text", "text": msg}}]}}
+        if pname == "assemble_highlight_reel":
+            msg = f"Use kdenlive_project (1080p30) at {pargs.get('project_path', 'reel.kdenlive')}, add clips, insert onto timeline with luma transitions, and render."
+            return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"messages": [{"role": "user", "content": {"type": "text", "text": msg}}]}}
+        return {"jsonrpc": "2.0", "id": req.get("id"), "error": {"code": -32602, "message": f"Unknown prompt: {pname}"}}
+    if method == "resources/list":
+        return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"resources": RESOURCES}}
+    if method == "resources/read":
+        uri = str(params.get("uri") or "")
+        if uri == "kdenlive://profiles":
+            return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(PROFILES, indent=2)}]}}
+        return {"jsonrpc": "2.0", "id": req.get("id"), "error": {"code": -32602, "message": f"Unknown resource: {uri}"}}
     if method == "tools/call":
         try:
             res = _dispatch_tool(str(params.get("name") or ""), params.get("arguments") or {})
             return {"jsonrpc": "2.0", "id": req.get("id"), "result": {"content": [{"type": "text", "text": json.dumps(res)}]}}
         except Exception as exc:
+            logger.exception("Tool call failed: %s", params.get("name"))
             return {"jsonrpc": "2.0", "id": req.get("id"), "error": {"code": -32602, "message": str(exc)}}
     return {"jsonrpc": "2.0", "id": req.get("id"), "error": {"code": -32601, "message": f"Method not found: {method}"}}
 
 
 def main() -> None:
+    level_name = os.environ.get("LOG_LEVEL", "WARNING").upper()
+    if "--log-level" in sys.argv:
+        idx = sys.argv.index("--log-level")
+        if idx + 1 < len(sys.argv):
+            level_name = sys.argv[idx + 1].upper()
+    logging.basicConfig(stream=sys.stderr, level=getattr(logging, level_name, logging.WARNING), format="%(levelname)s:%(name)s:%(message)s")
+    logger.info("Starting kdenlive-mcp stdio server")
     for line in sys.stdin:
         raw = line.strip()
         if not raw:
