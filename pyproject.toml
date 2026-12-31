@@ -15,5 +15,10 @@ dependencies = []
 kdenlive-studio-mcp = "kdenlive_mcp.server:main"
 kdenlive-mcp = "kdenlive_mcp.server:main"
 
+[project.urls]
+Homepage = "https://mcprush.com/yashkumarnavadiya/kdenlive-mcp"
+Repository = "https://github.com/YashkumarNavadiya/kdenlive-mcp"
+Issues = "https://github.com/YashkumarNavadiya/kdenlive-mcp/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
