@@ -41,41 +41,173 @@ PROFILES: dict[str, dict[str, Any]] = {
 }
 
 
-def _tool(name: str, description: str, properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
-    schema: dict[str, Any] = {"type": "object", "properties": properties}
-    if required:
-        schema["required"] = required
-    return {"name": name, "description": description, "inputSchema": schema}
-
-
 TOOLS: list[dict[str, Any]] = [
-    _tool("kdenlive_status", "Check kdenlive, melt (MLT), ffmpeg, and ffprobe availability", {}),
-    _tool("kdenlive_project", "Project ops: create, inspect, set_profile, validate", {
-        "action": {"type": "string", "enum": ["create", "inspect", "set_profile", "validate"]},
-        "params": {"type": "object", "default": {}},
-    }, ["action"]),
-    _tool("kdenlive_media", "Media & bin ops: probe, list_producers, add_clip, add_title, add_color", {
-        "action": {"type": "string", "enum": ["probe", "list_producers", "add_clip", "add_title", "add_color"]},
-        "params": {"type": "object", "default": {}},
-    }, ["action"]),
-    _tool("kdenlive_timeline", "Multi-track timeline ops: list_tracks, add_track, insert_clip, remove_clip, add_blank", {
-        "action": {"type": "string", "enum": ["list_tracks", "add_track", "insert_clip", "remove_clip", "add_blank"]},
-        "params": {"type": "object", "default": {}},
-    }, ["action"]),
-    _tool("kdenlive_effect", "Effects & transitions: add_filter, add_transition, set_speed", {
-        "action": {"type": "string", "enum": ["add_filter", "add_transition", "set_speed"]},
-        "params": {"type": "object", "default": {}},
-    }, ["action"]),
-    _tool("kdenlive_render", "Render ops: render_mp4, render_audio, export_frame", {
-        "action": {"type": "string", "enum": ["render_mp4", "render_audio", "export_frame"]},
-        "params": {"type": "object", "default": {}},
-    }, ["action"]),
-    _tool("kdenlive_batch", "Execute multiple project/timeline/effect actions in one MCP call", {
-        "steps": {"type": "array", "items": {"type": "object"}},
-    }, ["steps"]),
-    _tool("kdenlive_launch_gui", "Open a .kdenlive project in the Kdenlive desktop GUI", {
-        "project_path": {"type": "string"},
-    }, ["project_path"]),
+    {
+        "name": "kdenlive_status",
+        "description": "Check kdenlive, melt (MLT), ffmpeg, and ffprobe availability",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
+        }
+    },
+    {
+        "name": "kdenlive_project",
+        "description": "Project ops: create, inspect, set_profile, validate",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "create",
+                        "inspect",
+                        "set_profile",
+                        "validate"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
+            },
+            "required": [
+                "action"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_media",
+        "description": "Media & bin ops: probe, list_producers, add_clip, add_title, add_color",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "probe",
+                        "list_producers",
+                        "add_clip",
+                        "add_title",
+                        "add_color"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
+            },
+            "required": [
+                "action"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_timeline",
+        "description": "Multi-track timeline ops: list_tracks, add_track, insert_clip, remove_clip, add_blank",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "list_tracks",
+                        "add_track",
+                        "insert_clip",
+                        "remove_clip",
+                        "add_blank"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
+            },
+            "required": [
+                "action"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_effect",
+        "description": "Effects & transitions: add_filter, add_transition, set_speed",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "add_filter",
+                        "add_transition",
+                        "set_speed"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
+            },
+            "required": [
+                "action"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_render",
+        "description": "Render ops: render_mp4, render_audio, export_frame",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "render_mp4",
+                        "render_audio",
+                        "export_frame"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
+            },
+            "required": [
+                "action"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_batch",
+        "description": "Execute multiple project/timeline/effect actions in one MCP call",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                }
+            },
+            "required": [
+                "steps"
+            ]
+        }
+    },
+    {
+        "name": "kdenlive_launch_gui",
+        "description": "Open a .kdenlive project in the Kdenlive desktop GUI",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_path": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "project_path"
+            ]
+        }
+    }
 ]
 
 
