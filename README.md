@@ -1,6 +1,6 @@
 # kdenlive-mcp
 
-[![Kdenlive MCP server](https://mcprush.com/badge/kdenlive-mcp/card.svg)](https://mcprush.com/to/kdenlive-mcp?ref=badge)
+[![Kdenlive MCP server](https://mcprush.com/badge/yashkumarnavadiya-kdenlive-mcp/card.svg)](https://mcprush.com/to/yashkumarnavadiya-kdenlive-mcp?ref=badge)
 
 [![CI](https://github.com/YashkumarNavadiya/kdenlive-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/YashkumarNavadiya/kdenlive-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
