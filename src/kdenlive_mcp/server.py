@@ -551,7 +551,7 @@ def handle_rpc_request(req: dict[str, Any]) -> Optional[dict[str, Any]]:
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
-                "serverInfo": {"name": "kdenlive-mcp", "version": "0.1.0"},
+                "serverInfo": {"name": "kdenlive-mcp", "version": "0.2.0"},
             },
         }
     if method == "notifications/initialized":
